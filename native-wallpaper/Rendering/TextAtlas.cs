@@ -1,3 +1,4 @@
+using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Numerics;
@@ -80,7 +81,7 @@ internal sealed class TextAtlas : ISceneText, IDisposable
                 (CellHeight - Border * 2) / Math.Max(1, height)));
             graphics.TranslateTransform(CellWidth / 2f, Border);
             graphics.ScaleTransform(rasterScale, rasterScale);
-            graphics.DrawString(text.Text, pair.Main, Brushes.White, PointF.Empty, format);
+            DrawMainLine(graphics, text, pair.Main);
             if (hasSecondary)
                 graphics.DrawString(text.Secondary!, pair.Secondary, secondaryBrush, new PointF(0, secondaryTop), format);
         }
@@ -90,6 +91,37 @@ internal sealed class TextAtlas : ISceneText, IDisposable
         return new(new Vector2(ink.Width, ink.Height) / rasterScale,
             new(ink.Left / (float)CellWidth, (slot * CellHeight + ink.Top) / (float)Size.Height,
                 ink.Width / (float)CellWidth, ink.Height / (float)Size.Height));
+    }
+
+    private void DrawMainLine(Graphics graphics, SceneText text, Font font)
+    {
+        int separator = text.CenterTimeSeparator ? text.Text.IndexOf(':') : -1;
+        if (separator < 0)
+        {
+            graphics.DrawString(text.Text, font, Brushes.White, PointF.Empty, format);
+            return;
+        }
+
+        // Keep the whole line shaped together so a Chinese AM/PM prefix shares the digits' baseline.
+        using var rangeFormat = (StringFormat)format.Clone();
+        rangeFormat.FormatFlags |= StringFormatFlags.FitBlackBox | StringFormatFlags.NoClip;
+        rangeFormat.SetMeasurableCharacterRanges([new CharacterRange(separator, 1)]);
+        using var colon = graphics.MeasureCharacterRanges(text.Text, font, RectangleF.Empty, rangeFormat)[0];
+        float offsetY = InkCenterY("0", font) - InkCenterY(":", font);
+        var state = graphics.Save();
+        graphics.ExcludeClip(colon);
+        graphics.DrawString(text.Text, font, Brushes.White, PointF.Empty, format);
+        graphics.SetClip(colon, CombineMode.Replace);
+        graphics.DrawString(text.Text, font, Brushes.White, new PointF(0, offsetY), format);
+        graphics.Restore(state);
+    }
+
+    private float InkCenterY(string glyph, Font font)
+    {
+        using var outline = new GraphicsPath();
+        outline.AddString(glyph, font.FontFamily, (int)font.Style, font.Size, PointF.Empty, format);
+        var bounds = outline.GetBounds();
+        return bounds.Top + bounds.Height / 2;
     }
 
     private unsafe Rectangle CopyMask()

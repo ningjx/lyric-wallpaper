@@ -46,7 +46,7 @@ internal sealed class ClockDefinition : WidgetDefinition
         var text = new SceneText(
             time.ToString(clock.Use24Hour ? "HH:mm" : "tt h:mm", Chinese),
             clock.ShowDate ? time.ToString("M月d日 dddd", Chinese) : null,
-            FontFamily);
+            FontFamily, CenterTimeSeparator: true);
         return new(text, clock.TextColor, clock.Padding, minute.AddMinutes(1), clock.AutoInvertText);
     }
 }

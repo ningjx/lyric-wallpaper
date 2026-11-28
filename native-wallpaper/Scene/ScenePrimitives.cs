@@ -2,7 +2,7 @@ using System.Numerics;
 
 namespace LyricWallpaper.Scene;
 
-internal readonly record struct SceneText(string Text, string? Secondary, string FontFamily);
+internal readonly record struct SceneText(string Text, string? Secondary, string FontFamily, bool CenterTimeSeparator = false);
 internal readonly record struct TextGlyph(Vector2 InkSize, Vector4 Uv);
 
 internal interface ISceneText
